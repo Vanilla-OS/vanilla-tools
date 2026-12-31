@@ -23,6 +23,7 @@ import (
 const binDir = "/usr/bin/"
 
 var targetBin = []string{
+	"grub-mkconfig",
 	"apt",
 	"dpkg",
 }
