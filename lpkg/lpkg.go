@@ -16,22 +16,32 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
 const binDir = "/usr/bin/"
+
+var targetBin = []string{
+	"apt",
+	"dpkg",
+}
 
 func lockBins(path string, verbose bool) error {
 	if path == "" {
 		path = binDir
 	}
 
+	regStr := `^(` + strings.Join(targetBin, "|") + `)`
+
+	reg := regexp.MustCompile(regStr)
+
 	err := filepath.Walk(path, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
 
-		if strings.HasPrefix(info.Name(), "apt") || strings.HasPrefix(info.Name(), "dpkg") {
+		if reg.MatchString(info.Name()) {
 			oldPath := path
 			newPath := fmt.Sprintf("%sprivate.%s", filepath.Dir(path)+"/", info.Name())
 
@@ -58,12 +68,16 @@ func unlockBins(path string, verbose bool) error {
 		path = binDir
 	}
 
+	regStr := `^private\.(` + strings.Join(targetBin, "|") + `)`
+
+	reg := regexp.MustCompile(regStr)
+
 	err := filepath.Walk(path, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
 
-		if strings.HasPrefix(info.Name(), "private.apt") || strings.HasPrefix(info.Name(), "private.dpkg") {
+		if reg.MatchString(info.Name()) {
 			oldPath := path
 			newPath := fmt.Sprintf("%s%s", filepath.Dir(path)+"/", strings.TrimPrefix(info.Name(), "private."))
 
@@ -91,8 +105,8 @@ func main() {
 		flag.PrintDefaults()
 	}
 
-	lockFlag := flag.Bool("lock", false, "Locks apt and dpkg binaries")
-	unlockFlag := flag.Bool("unlock", false, "Unlocks apt and dpkg binaries")
+	lockFlag := flag.Bool("lock", false, "Locks binaries")
+	unlockFlag := flag.Bool("unlock", false, "Unlocks binaries")
 	dirFlag := flag.String("dpath", "", "Specify a custom path to search for apt and dpkg binaries")
 	verboseFlag := flag.Bool("verbose", false, "Enables verbose output")
 
